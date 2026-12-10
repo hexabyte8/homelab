@@ -7,9 +7,9 @@ metadata:
 spec:
   interval: 10m
   retryInterval: 2m
-  timeout: 5m
+  timeout: 40m
   prune: true
-  wait: false
+  wait: true
   sourceRef:
     kind: GitRepository
     name: flux-system

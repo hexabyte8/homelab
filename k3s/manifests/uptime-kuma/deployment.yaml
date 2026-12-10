@@ -5,6 +5,10 @@ metadata:
   namespace: uptime-kuma
 spec:
   replicas: 1
+  progressDeadlineSeconds: 2400
+  strategy:
+    type: Recreate
+    rollingUpdate: null
   selector:
     matchLabels:
       app: uptime-kuma
@@ -35,11 +39,20 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+          startupProbe:
+            httpGet:
+              # The migration server also serves / before startup completes.
+              path: /api/entry-page
+              port: 3001
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 180
           readinessProbe:
             httpGet:
-              path: /
+              path: /api/entry-page
               port: 3001
             initialDelaySeconds: 20
+            timeoutSeconds: 5
             periodSeconds: 10
             failureThreshold: 3
           livenessProbe:
@@ -47,6 +60,7 @@ spec:
               path: /
               port: 3001
             initialDelaySeconds: 40
+            timeoutSeconds: 5
             periodSeconds: 30
       volumes:
         - name: data
