@@ -16,7 +16,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: uptime-kuma
-          image: louislam/uptime-kuma:1.23.17
+          image: louislam/uptime-kuma:3.0.0-beta.4
           imagePullPolicy: Always
           ports:
             - containerPort: 3001
