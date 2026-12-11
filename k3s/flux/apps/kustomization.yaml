@@ -38,6 +38,7 @@ resources:
   - drawio.yaml
   - dsmai.yaml
   - event-tracker.yaml
+  - fluxer.yaml
   - wolweb.yaml
   - fail2ban.yaml
   - forgejo.yaml

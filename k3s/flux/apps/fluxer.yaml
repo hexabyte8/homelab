@@ -1,0 +1,58 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: fluxer
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/fluxerapp/charts/fluxer
+  ref:
+    tag: 2026.1211.21323
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fluxer
+  namespace: flux-system
+spec:
+  interval: 30m
+  timeout: 15m
+  releaseName: fluxer
+  targetNamespace: fluxer
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chartRef:
+    kind: OCIRepository
+    name: fluxer
+  values:
+    domain: fluxer.chronobyte.net
+    ingress:
+      className: traefik
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-production
+    persistence:
+      storageClass: longhorn
+      size: 20Gi
+    voice:
+      mode: "off"
+    backup:
+      schedule: daily
+    config:
+      FLUXER_SSO_ENABLED: "true"
+      FLUXER_SSO_ISSUER: "https://authentik.chronobyte.net/application/o/fluxer/"
+      FLUXER_SSO_CLIENT_ID: "fluxer"
+      FLUXER_SSO_SCOPE: "openid email profile"
+      FLUXER_SSO_DISPLAY_NAME: "Authentik"
+      FLUXER_SSO_AUTO_PROVISION: "true"
+      # The first admin must be created and linked before SSO is enforced.
+      # Complete the bootstrap in docs/fluxer.md before inviting users.
+      FLUXER_SSO_ENFORCED: "false"

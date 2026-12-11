@@ -133,6 +133,37 @@ resource "authentik_application" "backstitch" {
   open_in_new_tab   = false
 }
 
+# Fluxer uses authorization code with PKCE and supports public clients. No
+# policy bindings are attached, so all Authentik users can access the app.
+resource "authentik_provider_oauth2" "fluxer" {
+  name               = "Fluxer"
+  client_id          = "fluxer"
+  client_type        = "public"
+  authorization_flow = data.authentik_flow.default_authorization.id
+  invalidation_flow  = data.authentik_flow.default_invalidation.id
+  signing_key        = data.authentik_certificate_key_pair.default.id
+  property_mappings  = data.authentik_property_mapping_provider_scope.oidc_standard.ids
+  allowed_redirect_uris = [
+    {
+      matching_mode = "strict"
+      url           = "https://fluxer.${var.cloudflare_zone_name}/auth/sso/callback"
+    }
+  ]
+  sub_mode                   = "hashed_user_id"
+  include_claims_in_id_token = true
+  access_token_validity      = "hours=1"
+  refresh_token_validity     = "days=30"
+}
+
+resource "authentik_application" "fluxer" {
+  name              = "Fluxer"
+  slug              = "fluxer"
+  protocol_provider = authentik_provider_oauth2.fluxer.id
+  meta_launch_url   = "https://fluxer.${var.cloudflare_zone_name}"
+  meta_description  = "Self-hosted messaging with Authentik OIDC."
+  open_in_new_tab   = false
+}
+
 
 # ---------- Policy bindings ----------
 #
