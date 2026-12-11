@@ -139,6 +139,7 @@ resource "authentik_provider_oauth2" "fluxer" {
   name               = "Fluxer"
   client_id          = "fluxer"
   client_type        = "public"
+  grant_types        = ["authorization_code", "refresh_token"]
   authorization_flow = data.authentik_flow.default_authorization.id
   invalidation_flow  = data.authentik_flow.default_invalidation.id
   signing_key        = data.authentik_certificate_key_pair.default.id

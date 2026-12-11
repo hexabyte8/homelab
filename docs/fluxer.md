@@ -8,9 +8,15 @@ hostname avoids changing the existing `chat` tunnel route.
 
 ## Initial setup and SSO enforcement
 
+The Authentik OpenTofu stack must be applied before testing SSO. Its Fluxer
+provider explicitly enables the authorization-code grant; without it,
+Authentik rejects sign-in with `invalid_request`. Review the Authentik stack's
+plan before applying: this change also upgrades its OpenTofu provider.
+
 Fluxer requires a local first admin and blocks its creation if SSO is already
-enforced. The chart therefore starts with SSO enabled but **not enforced**.
-Complete these steps before inviting users:
+enforced. The chart therefore starts with SSO enabled but **not enforced**:
+local credentials still work until the admin completes these steps. Complete
+them before inviting users:
 
 1. Retrieve the setup token securely with
    `kubectl -n fluxer exec fluxer-0 -- fluxerd setup-token`. Open Fluxer and
@@ -23,8 +29,13 @@ Complete these steps before inviting users:
 3. Create and securely store a Fluxer Admin API key with
    `instance:config:update` for emergency recovery. In the admin panel,
    enable **Require SSO**. This setting is stored by Fluxer and takes
-   precedence over the bootstrap environment value. Existing local sessions
-   remain valid; terminate them from the admin panel if necessary.
+   precedence over the bootstrap environment value. Confirm that
+   `https://fluxer.chronobyte.net/api/v1/auth/sso/status` reports
+   `"enabled":true` and `"enforced":true`, and that a fresh browser session
+   can sign in through Authentik but not with a local password. Existing local
+   sessions remain valid; terminate them from the admin panel if necessary.
+   If the status still reports `enforced: false`, check the admin-panel setting:
+   saved settings override the Helm environment values.
 
 Until step 3 is complete, the initial local admin can sign in without
 Authentik. Do not select open registration during setup. If SSO breaks, the
