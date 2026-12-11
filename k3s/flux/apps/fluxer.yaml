@@ -53,6 +53,5 @@ spec:
       FLUXER_SSO_SCOPE: "openid email profile"
       FLUXER_SSO_DISPLAY_NAME: "Authentik"
       FLUXER_SSO_AUTO_PROVISION: "true"
-      # The first admin must be created and linked before SSO is enforced.
-      # Complete the bootstrap in docs/fluxer.md before inviting users.
-      FLUXER_SSO_ENFORCED: "false"
+      # For a fresh instance, bootstrap the first admin before enabling this.
+      FLUXER_SSO_ENFORCED: "true"
