@@ -13,10 +13,16 @@ provider explicitly enables the authorization-code grant; without it,
 Authentik rejects sign-in with `invalid_request`. Review the Authentik stack's
 plan before applying: this change also upgrades its OpenTofu provider.
 
-Fluxer requires a local first admin and blocks its creation if SSO is already
-enforced. The chart therefore starts with SSO enabled but **not enforced**:
-local credentials still work until the admin completes these steps. Complete
-them before inviting users:
+The HelmRelease requires SSO, disabling local password and passkey sign-in.
+Before enabling it on an existing instance, link the admin account to Authentik
+and test SSO; otherwise the admin can be locked out. Values saved in the admin
+panel override the Helm environment, so confirm the effective status after
+deployment. This protects Fluxer sign-in, not the public sign-in page itself;
+existing sessions remain valid until revoked.
+
+For a fresh instance, Fluxer blocks creation of the first admin while SSO is
+enforced. Temporarily set `FLUXER_SSO_ENFORCED` to `"false"` in Git and
+reconcile before completing these steps:
 
 1. Retrieve the setup token securely with
    `kubectl -n fluxer exec fluxer-0 -- fluxerd setup-token`. Open Fluxer and
@@ -27,9 +33,10 @@ them before inviting users:
    the web app account settings, then confirm SSO sign-in works for it.
    Verify another Authentik user can sign in and is provisioned automatically.
 3. Create and securely store a Fluxer Admin API key with
-   `instance:config:update` for emergency recovery. In the admin panel,
-   enable **Require SSO**. This setting is stored by Fluxer and takes
-   precedence over the bootstrap environment value. Confirm that
+   `instance:config:update` for emergency recovery. Set
+   `FLUXER_SSO_ENFORCED` back to `"true"` in Git and reconcile. If a
+   previously saved admin-panel setting overrides it, enable **Require SSO**
+   in the admin panel. Confirm that
    `https://fluxer.chronobyte.net/api/v1/auth/sso/status` reports
    `"enabled":true` and `"enforced":true`, and that a fresh browser session
    can sign in through Authentik but not with a local password. Existing local
@@ -37,8 +44,8 @@ them before inviting users:
    If the status still reports `enforced: false`, check the admin-panel setting:
    saved settings override the Helm environment values.
 
-Until step 3 is complete, the initial local admin can sign in without
-Authentik. Do not select open registration during setup. If SSO breaks, the
+During bootstrap, the initial local admin can sign in without Authentik.
+Do not select open registration during setup. If SSO breaks, the
 [upstream recovery instructions](https://docs.fluxer.com/operator/sign-in/#require-sso)
 describe disabling enforcement with the Admin API key. Disabled Authentik
 users retain existing Fluxer sessions until expiry (up to 30 days); terminate
