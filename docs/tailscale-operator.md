@@ -137,6 +137,24 @@ kubectl get pods -n tailscale
 
 ---
 
+## Family exit node
+
+The `family-exit` Connector in `k3s/manifests/family-exit/` asks the existing
+operator to run one exit-node pod. It advertises no subnet routes and uses the
+operator's default `tag:k8s`. Approve `family-exit` as an exit node in the
+Tailscale admin console, then select it in a Tailscale client. Traffic through
+the node uses the cluster's public egress IP and bandwidth; the single pod is
+not highly available and connections may be interrupted when it restarts.
+
+The existing tailnet policy is unchanged. **It does not isolate a new family
+member from homelab resources.** Do not invite them to the tailnet for
+exit-only access without first changing and verifying the policy. Alternatively,
+they can use their own tailnet and you can
+[share this exit node](https://tailscale.com/docs/features/sharing#sharing-and-exit-nodes)
+with them, enabling **Allow use as an exit node**.
+
+---
+
 ## Three Methods to Expose a Service
 
 ### Method 1: Annotate a ClusterIP Service
