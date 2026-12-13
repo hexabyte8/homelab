@@ -4,6 +4,4 @@ metadata:
   name: family-exit
 spec:
   hostname: family-exit
-  tags:
-    - tag:family-exit
   exitNode: true
