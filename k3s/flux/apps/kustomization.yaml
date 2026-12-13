@@ -21,6 +21,7 @@ resources:
   - cert-manager-config.yaml
   - longhorn-config.yaml
   - tailscale-config.yaml
+  - family-exit.yaml
   - authentik-config.yaml
   - traefik-config.yaml
   - cloudflared.yaml

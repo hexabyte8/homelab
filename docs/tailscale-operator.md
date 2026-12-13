@@ -137,6 +137,75 @@ kubectl get pods -n tailscale
 
 ---
 
+## Family exit node
+
+The `family-exit` Connector in `k3s/manifests/family-exit/` asks the existing
+operator to run one exit-node pod. It advertises no subnet routes and uses the
+dedicated `tag:family-exit`, not `tag:k8s`. The `prod` ProxyClass is deliberately
+not used because it overrides the advertised tag.
+
+The policy in `opentofu/tailscale/acl.tf` gives `group:family-exit` access to
+public internet addresses only, routed through `tag:family-exit`. It does not
+grant the group access to tailnet devices or RFC1918 subnet routes. The group
+is initially empty. `group:homelab` retains the previous member grants for
+`hexabyte8@github`; add any other existing trusted identities to that group
+before applying, or they will lose their previous access. Never put a family
+exit-only user in both groups: grants are additive.
+
+Onboarding:
+
+1. Apply the Tailscale OpenTofu policy before the Connector is reconciled, so
+   the operator owns `tag:family-exit`. If Flux creates it first, it should
+   retry after the policy is applied.
+2. In the Tailscale admin console, approve `family-exit` as an exit node. If it
+   is already advertising when an auto-approver is later added, it still needs
+   manual approval or re-advertisement.
+3. Invite the family member as a regular member. Add their exact Tailscale
+   login identity to `group:family-exit` in Git, add policy tests for that
+   identity as below, and apply the updated policy.
+   The grant applies to all of that user's untagged devices. Do not assign them
+   admin privileges or ownership of tags.
+4. On their device, select `family-exit` in the Tailscale client. Check its
+   public IP and confirm that attempts to reach tailnet devices, private subnet
+   routes and other exit nodes fail. Verify DNS works; a tailnet DNS server on a
+   private address may be unreachable under this policy.
+
+For example, after replacing the identity with their real Tailscale login, add
+this to the top level of the policy. Tailscale rejects policy updates that fail
+these assertions:
+
+```json
+"tests": [
+  {
+    "src": "family@example.com",
+    "accept": ["1.1.1.1:443"],
+    "deny": [
+      "tag:server:443", "tag:k8s:443", "tag:ci:4096",
+      "hexabyte8@github:22", "10.96.0.1:22"
+    ]
+  }
+]
+```
+
+Test again after any policy changes. Policy tests do not establish that the
+traffic used the intended exit node; verify that from the family device too.
+Access rules control connections, not guaranteed visibility of names or
+metadata. `autogroup:internet` includes some non-public ranges and globally
+routable IPv6 addresses. Services reachable at those addresses, or through
+public endpoints, are not protected by this policy; review firewall rules and
+secure those services separately. Selecting an exit node is voluntary, so the family
+member can also use their own direct internet connection. Traffic sent through
+the exit node uses the cluster's public egress IP and bandwidth; the single pod
+is not highly available. Existing connections may also be interrupted when it
+restarts.
+
+Alternatively, a family member can use their own tailnet and you can
+[share this exit node](https://tailscale.com/docs/features/sharing#sharing-and-exit-nodes)
+with them, enabling **Allow use as an exit node**. This avoids adding them as a
+member of your tailnet.
+
+---
+
 ## Three Methods to Expose a Service
 
 ### Method 1: Annotate a ClusterIP Service

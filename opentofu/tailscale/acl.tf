@@ -1,6 +1,13 @@
 resource "tailscale_acl" "as_json" {
   acl = <<-EOT
       {
+        "groups": {
+          // Add any existing members who need the former member access here.
+          "group:homelab": ["hexabyte8@github"],
+          // Add family login identities here after reviewing the onboarding guide.
+          "group:family-exit": [],
+        },
+
         "tagOwners": {
           "tag:ci":                 ["autogroup:owner"],
           "tag:copilot":            ["autogroup:owner"],
@@ -8,6 +15,7 @@ resource "tailscale_acl" "as_json" {
           "tag:k8s-operator":       ["autogroup:owner"],
           "tag:k8s-operator-proxy": ["autogroup:owner"],
           "tag:k8s":                ["tag:k8s-operator"],
+          "tag:family-exit":        ["tag:k8s-operator"],
           "tag:cml-lab":            ["autogroup:owner"],
         },
 
@@ -30,10 +38,8 @@ resource "tailscale_acl" "as_json" {
             "ip":  ["*", "tcp:*"],
           },
           {
-            // Member-owned devices reach server nodes on all ports. Scoped to
-            // autogroup:member instead of a wildcard so that service/CI tags
-            // only get what their dedicated grants below allow.
-            "src": ["autogroup:member"],
+            // Trusted personal devices reach server nodes on all ports.
+            "src": ["group:homelab"],
             "dst": ["tag:server"],
             "ip":  ["*", "tcp:*"],
           },
@@ -42,7 +48,7 @@ resource "tailscale_acl" "as_json" {
             // ICMP access to Bytten for ping monitors. Bytten is a member-owned
             // device; the policy can target member devices but not its DNS name.
             "src": ["tag:server"],
-            "dst": ["autogroup:member"],
+            "dst": ["group:homelab"],
             "ip":  ["icmp:*"],
           },
           {
@@ -51,16 +57,16 @@ resource "tailscale_acl" "as_json" {
             // devices (phone, Steam Deck, ...) are untagged member-owned
             // machines, so member-to-member traffic is denied by default
             // without this. icmp:* allows ping-based debugging.
-            "src": ["autogroup:member"],
-            "dst": ["autogroup:member"],
+            "src": ["group:homelab"],
+            "dst": ["group:homelab"],
             "ip":  ["tcp:22", "icmp:*"],
           },
           {
             // Sunshine/Moonlight game streaming (bytten) from any personal
             // device: HTTPS/HTTP pairing + web dashboard (47984, 47989,
             // 47990), RTSP (48010) and the video/audio/control UDP streams.
-            "src": ["autogroup:member"],
-            "dst": ["autogroup:member"],
+            "src": ["group:homelab"],
+            "dst": ["group:homelab"],
             "ip": [
               "tcp:47984",
               "tcp:47989",
@@ -97,7 +103,7 @@ resource "tailscale_acl" "as_json" {
             // Members (e.g. an iPhone) reach the opencode server directly on
             // the pod's tailnet device (opencode-agent, tag:ci) at port 4096.
             // Without this, member -> tag:ci traffic is denied by default.
-            "src": ["autogroup:member"],
+            "src": ["group:homelab"],
             "dst": ["tag:ci"],
             "ip":  ["tcp:4096", "tcp:80", "tcp:443"],
           },
@@ -109,7 +115,7 @@ resource "tailscale_acl" "as_json" {
           {
             // SSH to the CML lab devices (via the tsgw1 subnet router) for
             // the cml-lab-configure Ansible workflow / local runs.
-            "src": ["tag:ci", "autogroup:member"],
+            "src": ["tag:ci", "group:homelab"],
             "dst": ["10.96.0.0/24"],
             "ip":  ["tcp:22"],
           },
@@ -122,13 +128,19 @@ resource "tailscale_acl" "as_json" {
             // tcp:22 is required for Forgejo's SSH server, exposed via the
             // git-ssh LoadBalancer Service (tagged tag:k8s by the Tailscale
             // operator), so members can `git clone ssh://...`.
-            "src": ["autogroup:member"],
+            "src": ["group:homelab"],
             "dst": ["tag:k8s"],
             "ip":  ["tcp:22", "tcp:80", "tcp:443"],
           },
           {
-            "src": ["autogroup:member"],
+            "src": ["group:homelab"],
             "dst": ["autogroup:internet"],
+            "ip":  ["*"],
+          },
+          {
+            "src": ["group:family-exit"],
+            "dst": ["autogroup:internet"],
+            "via": ["tag:family-exit"],
             "ip":  ["*"],
           },
         ],
