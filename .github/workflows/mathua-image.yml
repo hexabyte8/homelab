@@ -1,0 +1,81 @@
+name: Mathua Image
+
+# Mathua (https://github.com/mathua-com/mathua) publishes no container image,
+# so this builds its upstream Dockerfile at a pinned commit and pushes it to
+# ghcr.io/hexabyte8/mathua for k3s/manifests/mathua.
+#
+# To update: bump MATHUA_REF below and the image tag in
+# k3s/manifests/mathua/deployment.yaml (sha-<first 12 chars>) in the same PR.
+# Same-repo PRs push the image too, so it exists before Flux deploys the merge.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/mathua-image.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/mathua-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mathua-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MATHUA_REF: b25a3cc05cc997c08837a063bb739bf03b30206b
+  IMAGE: ghcr.io/hexabyte8/mathua
+
+jobs:
+  build:
+    name: Build and push mathua image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout mathua-com/mathua
+        uses: actions/checkout@v7
+        with:
+          repository: mathua-com/mathua
+          ref: ${{ env.MATHUA_REF }}
+          persist-credentials: false
+
+      - name: Compute tag
+        id: meta
+        env:
+          PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          echo "tag=sha-${MATHUA_REF:0:12}" >> "$GITHUB_OUTPUT"
+          echo "push=${PUSH}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          # The upstream Dockerfile downloads an amd64-only Litestream binary.
+          platforms: linux/amd64
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.url=https://github.com/mathua-com/mathua
+            org.opencontainers.image.revision=${{ env.MATHUA_REF }}
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha,scope=mathua
+          cache-to: type=gha,scope=mathua,mode=max

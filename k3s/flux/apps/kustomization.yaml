@@ -47,6 +47,7 @@ resources:
 # - games.yaml
 #  - long-haul.yaml
   - immich.yaml
+  - mathua.yaml
   - mealie.yaml
   # - minecraft.yaml
   - mcp-kubernetes.yaml

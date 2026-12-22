@@ -1,0 +1,21 @@
+---
+# Mathua — adaptive math learning engine (https://github.com/mathua-com/mathua).
+# Upstream publishes no image; .github/workflows/mathua-image.yml builds it at
+# a pinned commit into ghcr.io/hexabyte8/mathua. SQLite on a Longhorn PVC.
+# Accessible only over the tailnet (no public/Cloudflare ingress).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mathua
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  timeout: 5m
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./k3s/manifests/mathua
+  targetNamespace: mathua

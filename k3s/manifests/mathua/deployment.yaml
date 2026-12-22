@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mathua
+  namespace: mathua
+spec:
+  replicas: 1
+  strategy:
+    # SQLite requires exclusive access to its file; avoid two pods writing
+    # to the same RWO volume concurrently during rollouts.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mathua
+  template:
+    metadata:
+      labels:
+        app: mathua
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's `mathua` system user.
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mathua
+          # Built by .github/workflows/mathua-image.yml; the tag is the pinned
+          # upstream commit (MATHUA_REF). Bump both together.
+          image: ghcr.io/hexabyte8/mathua:sha-b25a3cc05cc9
+          imagePullPolicy: IfNotPresent
+          # Bypass the upstream entrypoint: it starts as root only to chown a
+          # Fly volume and drop to `mathua` via gosu, and to wrap the server in
+          # Litestream (unused here — Velero backs up the PVC). fsGroup and
+          # runAsUser above cover ownership without root.
+          command: ["/mathua", "-serve", "-port", "8080"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DATABASE_URL
+              value: /data/mathua.db
+            # Same-origin deployment; the JWT secret is auto-generated and
+            # persisted to /data/.jwt_secret on first boot (SQLite only).
+            - name: CORS_ALLOWED_ORIGINS
+              value: https://mathua.daggertooth-scala.ts.net
+            # Keep the Go heap well below the memory limit (upstream fly.toml).
+            - name: GOMEMLIMIT
+              value: 700MiB
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mathua-data
+        - name: tmp
+          emptyDir: {}

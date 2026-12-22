@@ -171,6 +171,16 @@ data:
             icon: hl-mkdocs
             target: newtab
 
+      - name: Learning
+        icon: fas fa-graduation-cap
+        items:
+          - title: Mathua
+            description: Adaptive math learning
+            url: https://mathua.daggertooth-scala.ts.net
+            statusCheckUrl: http://mathua.mathua.svc.cluster.local:8080/api/health
+            icon: fas fa-square-root-alt
+            target: newtab
+
       - name: Finance
         icon: fas fa-dollar-sign
         items:
