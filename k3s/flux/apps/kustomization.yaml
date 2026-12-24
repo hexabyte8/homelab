@@ -31,8 +31,8 @@ resources:
   # Workloads
   - actual.yaml
   #- ansible-flow.yaml
-  #- actual-mcp.yaml
-  # - actual-mcp-secondary.yaml
+  - actual-mcp.yaml
+  - actual-mcp-secondary.yaml
   - adguard.yaml
 #  - backstitch.yaml
   - dashy.yaml
