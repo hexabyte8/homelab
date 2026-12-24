@@ -37,9 +37,9 @@ resources:
 #  - backstitch.yaml
   - dashy.yaml
   - drawio.yaml
-  - dsmai.yaml
+ # - dsmai.yaml
   - event-tracker.yaml
-  - fluxer.yaml
+ # - fluxer.yaml
   - wolweb.yaml
   - fail2ban.yaml
   - forgejo.yaml
