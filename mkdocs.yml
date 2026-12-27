@@ -72,6 +72,8 @@ nav:
   - Topology: topology.md
   - GitOps:
     - Flux CD Setup: gitops-flux.md
+  - Infrastructure:
+    - Proxmox Cluster Expansion: proxmox-cluster-expansion.md
   - Services:
     - Adding a New Service: new-service.md
     - Authentik SSO: authentik.md

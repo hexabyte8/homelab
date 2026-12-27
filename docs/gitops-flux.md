@@ -64,6 +64,56 @@ flux logs --all-namespaces --since=10m
 
 ---
 
+## Everyday status and troubleshooting
+
+Run these from a machine with a kubeconfig for the cluster. `kubectl` is enough;
+the Flux CLI is optional.
+
+```bash
+# Confirm the cluster, then check Flux's Git source and reconciliations.
+kubectl config current-context
+kubectl get gitrepositories.source.toolkit.fluxcd.io -A
+kubectl get kustomizations.kustomize.toolkit.fluxcd.io -A
+kubectl get helmreleases.helm.toolkit.fluxcd.io -A
+
+# Watch reconciliation status; press Ctrl+C to stop.
+kubectl get kustomizations.kustomize.toolkit.fluxcd.io -n flux-system -w
+```
+
+For a particular application, inspect the Flux resource and its workloads.
+`event-tracker` is a Kustomization; `falco` is a HelmRelease. Both Flux
+resources are in `flux-system`, even though their workloads are elsewhere.
+
+```bash
+kubectl describe kustomizations.kustomize.toolkit.fluxcd.io event-tracker -n flux-system
+kubectl describe helmreleases.helm.toolkit.fluxcd.io falco -n flux-system
+kubectl get pods -n event-tracker
+kubectl get events -n event-tracker --sort-by=.lastTimestamp
+```
+
+The GitRepository's `READY` and revision show what Flux fetched; a
+Kustomization's applied revision shows what it applied. Compare those revisions
+to the merged commit. `READY=False`, `Unknown`, or a stale revision warrants a
+look at the resource's conditions and events. `READY=True` means reconciliation
+succeeded, **not** necessarily that every workload is healthy: for example,
+the `event-tracker` Kustomization uses `wait: false`. Check pods, jobs, and
+application logs separately.
+
+If installed, the Flux CLI provides a compact overview and controller logs:
+
+```bash
+flux get all -A
+flux logs --all-namespaces --since=10m
+
+# Optional: fetch the latest Git revision and reconcile this app now.
+flux reconcile kustomization event-tracker -n flux-system --with-source
+```
+
+Reconciliation applies the committed desired state; make persistent changes in
+Git through a pull request instead of editing live workloads.
+
+---
+
 ## Adding a New Service
 
 This is the canonical recipe. For a full walkthrough including ingress options and

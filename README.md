@@ -19,7 +19,7 @@ I also leverage AI to assist with new deployments or config changes, you will se
 | Layer             | Technology                   | Why this one                                                           |
 | ----------------- | ---------------------------- | ---------------------------------------------------------------------- |
 | Virtualization    | Proxmox VE                   | Mature open-source hypervisor; clusterable; easy templating            |
-| Kubernetes        | k3s (1 server + 2 agents)    | Lightweight, single-binary, ships sane defaults (Traefik, ServiceLB)   |
+| Kubernetes        | k3s (1 server + 1 agent)     | Lightweight, single-binary, ships sane defaults (Traefik, ServiceLB)   |
 | GitOps            | Flux CD                      | Pure-Kubernetes-native, no UI process to operate, Kustomize/Helm-first |
 | Ingress (private) | Tailscale Operator           | Tailnet-only services with automatic TLS via tsnet                     |
 | Ingress (public)  | Traefik + Cloudflare Tunnel  | No port-forward on the home router; Cloudflare handles DDoS/edge TLS   |
@@ -30,6 +30,9 @@ I also leverage AI to assist with new deployments or config changes, you will se
 | IaC               | OpenTofu                     | Cloudflare, Proxmox, Tailscale ACLs, Authentik, AWS S3                 |
 | Secrets           | Bitwarden Secrets Manager    | Per-service-account access tokens, injected by `bitwarden/sm-action`   |
 | CI/CD             | GitHub Actions               | Plan/apply for OpenTofu, Ansible playbook runners, secret patchers     |
+
+See the [Proxmox cluster expansion runbook](docs/proxmox-cluster-expansion.md)
+for the planned additional hosts and workers.
 
 ---
 
