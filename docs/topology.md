@@ -75,14 +75,14 @@ graph TD
         subgraph node1["k3s-agent-1"]
             disk1["Local disk<br/>(Longhorn replica)"]
         end
-        subgraph node2["k3s-agent-2"]
-            disk2["Local disk<br/>(Longhorn replica)"]
+        subgraph node2["Additional agent (planned)"]
+            disk2["Local disk<br/>(potential Longhorn replica)"]
         end
     end
 
-    pvc["PersistentVolumeClaim (PVC)"] --> lh["Longhorn Volume<br/>(2 replicas)"]
+    pvc["PersistentVolumeClaim (PVC)"] --> lh["Longhorn Volume<br/>(replica count varies)"]
     lh --> disk1
-    lh --> disk2
+    lh -.-> disk2
 
     lh -->|"scheduled snapshots"| s3["AWS S3<br/>(backup destination)"]
 
@@ -120,7 +120,7 @@ graph LR
 
     subgraph lan["LAN (<lan-cidr>)"]
         proxmox_host["Proxmox host<br/><proxmox-lan-ip>"]
-        vm_net["VMs<br/><k3s-agent-1-lan-ip>-<k3s-agent-2-lan-ip>"]
+        vm_net["VMs<br/>k3s server and worker"]
     end
 
     subgraph cluster_net["Cluster Network"]
