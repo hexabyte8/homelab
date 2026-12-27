@@ -113,10 +113,10 @@ spec:
     resources:
       requests:
         cpu: 50m
-        memory: 128Mi
+        memory: 256Mi
       limits:
         cpu: 500m
-        memory: 512Mi
+        memory: 2Gi
 
     # ── Node agent (for volume backups via restic/kopia) ─────────────────────
     # deployNodeAgent is the chart's actual toggle for the node-agent
@@ -135,10 +135,10 @@ spec:
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 256Mi
         limits:
           cpu: 500m
-          memory: 512Mi
+          memory: 2Gi
 
     metrics:
       enabled: true
